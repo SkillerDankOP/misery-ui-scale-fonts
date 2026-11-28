@@ -10,6 +10,85 @@ local FONTS = {
     retro = { path = "/Game/Blueprints/ThirdPerson/WIDGETS/Fonts/Legacy/RetroFont_Font.RetroFont_Font", face = "Default" },
 }
 
+local SYSTEM_FONTS = {
+    { label = "Arial", file = "arial.ttf", bold = "arialbd.ttf" },
+    { label = "Bahnschrift", file = "bahnschrift.ttf" },
+    { label = "Calibri", file = "calibri.ttf", bold = "calibrib.ttf" },
+    { label = "Candara", file = "Candara.ttf", bold = "Candarab.ttf" },
+    { label = "Consolas", file = "consola.ttf", bold = "consolab.ttf" },
+    { label = "Constantia", file = "constan.ttf", bold = "constanb.ttf" },
+    { label = "Corbel", file = "corbel.ttf", bold = "corbelb.ttf" },
+    { label = "Courier New", file = "cour.ttf", bold = "courbd.ttf" },
+    { label = "Franklin Gothic", file = "framd.ttf" },
+    { label = "Georgia", file = "georgia.ttf", bold = "georgiab.ttf" },
+    { label = "Impact", file = "impact.ttf" },
+    { label = "Lucida Console", file = "lucon.ttf" },
+    { label = "Segoe UI", file = "segoeui.ttf", bold = "segoeuib.ttf" },
+    { label = "Tahoma", file = "tahoma.ttf", bold = "tahomabd.ttf" },
+    { label = "Times New Roman", file = "times.ttf", bold = "timesbd.ttf" },
+    { label = "Trebuchet MS", file = "trebuc.ttf", bold = "trebucbd.ttf" },
+    { label = "Verdana", file = "verdana.ttf", bold = "verdanab.ttf" },
+}
+local FONT_FOLDER = "fonts"
+local FALLBACK_FONT = "/Engine/EngineFonts/Roboto.Roboto"
+local FONT_SIGNATURES = { ["\0\1\0\0"] = true, ["true"] = true, ["OTTO"] = true }
+local REGULAR_WEIGHTS = { [""] = true, regular = true, book = true, normal = true, roman = true }
+
+local function fontFileValid(path)
+    local file = io.open(path, "rb")
+    if not file then return false end
+    local signature = file:read(4)
+    file:close()
+    return signature ~= nil and FONT_SIGNATURES[signature] == true
+end
+
+local function folderFonts()
+    local families, order = {}, {}
+    for _, file in ipairs(Hub.userFiles and Hub.userFiles(FONT_FOLDER, { "ttf", "otf" }) or {}) do
+        local base = file.name:gsub("%.[^.]+$", "")
+        local family, weight = base:match("^(.-)[%-_ ]?(%a+)$")
+        if not family or family == "" then family, weight = base, "" end
+        weight = weight:lower()
+        if not REGULAR_WEIGHTS[weight] and weight ~= "bold" then family, weight = base, "" end
+        local entry = families[family]
+        if not entry then
+            entry = { label = family:gsub("[%-_]+", " ") }
+            families[family] = entry
+            order[#order + 1] = family
+        end
+        if weight == "bold" then entry.bold = file.path else entry.file = file.path end
+    end
+    local found = {}
+    for _, family in ipairs(order) do
+        local entry = families[family]
+        entry.file = entry.file or entry.bold
+        if fontFileValid(entry.file) then found[#found + 1] = entry end
+    end
+    return found
+end
+
+local FONT_CHOICES = {
+    { value = "game", label = "Game default" }, { value = "roboto", label = "Roboto" },
+    { value = "oldtimer", label = "Oldtimer" }, { value = "ithaca", label = "Ithaca" },
+    { value = "capture", label = "Capture It" }, { value = "retro", label = "Retro" },
+}
+
+local function addFileFont(key, label, file, bold)
+    if FONTS[key] or not fontFileValid(file) then return end
+    if bold and not fontFileValid(bold) then bold = nil end
+    FONTS[key] = { file = file, boldFile = bold, face = "Regular", bold = "Bold" }
+    FONT_CHOICES[#FONT_CHOICES + 1] = { value = key, label = label }
+end
+
+local windowsFonts = (os.getenv("WINDIR") or "C:\\Windows") .. "\\Fonts\\"
+for _, font in ipairs(SYSTEM_FONTS) do
+    addFileFont("system:" .. font.file:lower(), font.label, windowsFonts .. font.file, font.bold and windowsFonts .. font.bold)
+end
+for _, font in ipairs(folderFonts()) do
+    local key = "file:" .. font.file:match("[^\\/]+$"):lower()
+    addFileFont(key, font.label, font.file, font.bold)
+end
+
 local LAYOUT_WIDGETS = {
     "BP_CharacterInvList", "BP_CharacterEquipment", "BP_ExtCharacterEquipment", "BP_VendorList",
     "BP_ExtCraftingMenu", "BP_ExtCookingMenu", "BP_VenderMenu",
@@ -32,12 +111,7 @@ local settings = Hub.settings({
     { key = "shrink_layout", label = "Scale inventory", type = "toggle", default = true },
     { key = "text_size", label = "Text size", type = "number", min = 0.6, max = 1.6, step = 0.05, default = 1.0, display = "percent" },
     {
-        key = "font", label = "Font", type = "choice", default = "game",
-        choices = {
-            { value = "game", label = "Game default" }, { value = "roboto", label = "Roboto" },
-            { value = "oldtimer", label = "Oldtimer" }, { value = "ithaca", label = "Ithaca" },
-            { value = "capture", label = "Capture It" }, { value = "retro", label = "Retro" },
-        },
+        key = "font", label = "Font", type = "choice", default = "game", choices = FONT_CHOICES,
     },
     { key = "keep_title_font", label = "Keep title font", type = "toggle", default = true },
 })
@@ -110,18 +184,45 @@ end
 
 local text = { originals = {}, fonts = {} }
 
+local function fileFont(choice, spec)
+    local name = "MiseryFont_" .. choice:gsub("[^%w]", "_")
+    local existing = StaticFindObject("/Engine/Transient." .. name)
+    if valid(existing) then return existing end
+    local class, outer = StaticFindObject("/Script/Engine.Font"), StaticFindObject("/Engine/Transient")
+    if not valid(class) or not valid(outer) then return nil end
+    local font = StaticConstructObject(class, outer, FName(name), 0, 0, nil, false, false, nil)
+    if not valid(font) then return nil end
+    font.FontCacheType = 1
+    local entries = font.CompositeFont.DefaultTypeface.Fonts
+    local faces = { { spec.face, spec.file }, { spec.bold, spec.boldFile or spec.file } }
+    for index, face in ipairs(faces) do
+        entries[index] = { Name = FName(face[1]), Font = { FontFilename = face[2], Hinting = 0, LoadingPolicy = 0, SubFaceIndex = 0 } }
+    end
+    if entries:GetArrayNum() ~= #faces then return nil end
+    local fallback = StaticFindObject(FALLBACK_FONT)
+    if valid(fallback) then
+        pcall(function() font.CompositeFont.FallbackTypeface.Typeface = fallback.CompositeFont.DefaultTypeface end)
+    end
+    return font
+end
+
 local function fontAsset(choice)
     local spec = FONTS[choice]
     if not spec then return nil end
     local cached = text.fonts[choice]
-    if valid(cached) then return cached, spec end
-    local asset = StaticFindObject(spec.path)
-    if not valid(asset) and type(LoadAsset) == "function" then asset = try(function() return LoadAsset(spec.path) end) end
+    if cached and valid(StaticFindObject(cached)) then return StaticFindObject(cached), spec end
+    local asset
+    if spec.file then
+        asset = try(function() return fileFont(choice, spec) end)
+    else
+        asset = StaticFindObject(spec.path)
+        if not valid(asset) and type(LoadAsset) == "function" then asset = try(function() return LoadAsset(spec.path) end) end
+    end
     if valid(asset) then
-        text.fonts[choice] = asset
+        text.fonts[choice] = asset:GetFullName():match("^%S+%s+(.+)$")
         return asset, spec
     end
-    log("font not loadable: " .. spec.path)
+    log("font not loadable: " .. (spec.file or spec.path))
 end
 
 local function textIsDefault()
