@@ -17,6 +17,17 @@ local LAYOUT_WIDGETS = {
 
 local settings = Hub.settings({
     title = "Interface",
+    translate = Hub.translate({
+        ru = {
+            ["Interface"] = "Интерфейс",
+            ["UI size"] = "Размер интерфейса",
+            ["Scale inventory"] = "Масштабировать инвентарь",
+            ["Text size"] = "Размер текста",
+            ["Font"] = "Шрифт",
+            ["Game default"] = "Как в игре",
+            ["Keep title font"] = "Шрифт заголовков как в игре",
+        },
+    }),
     { key = "ui_size", label = "UI size", type = "number", min = 0.5, max = 1.5, step = 0.05, default = 1.0, display = "percent" },
     { key = "shrink_layout", label = "Scale inventory", type = "toggle", default = true },
     { key = "text_size", label = "Text size", type = "number", min = 0.6, max = 1.6, step = 0.05, default = 1.0, display = "percent" },
@@ -130,7 +141,7 @@ local function applyText(block, fresh)
     local base = text.originals[address]
     if not base then
         if textIsDefault() then return end
-        base = { object = font.FontObject, face = font.TypefaceFontName:ToString(), size = font.Size }
+        base = { block = block, object = font.FontObject, face = font.TypefaceFontName:ToString(), size = font.Size }
         text.originals[address] = base
     end
     font.Size = math.max(1, math.floor(base.size * settings.text_size + 0.5))
@@ -172,6 +183,31 @@ settings.onChange(function(changed)
     end
     if layoutChanged then applyLayout(true) end
     if textChanged then sweepText() end
+end)
+
+Hub.onUnload(function()
+    local hud = playerHud()
+    if hud and layout.hud == hud:GetAddress() then
+        for name, base in pairs(layout.original) do
+            local widget = try(function() return hud[name] end)
+            local slot = valid(widget) and try(function() return widget.Slot end)
+            if valid(slot) then
+                pcall(function()
+                    slot:SetAnchors({ Minimum = base.min, Maximum = base.max })
+                    slot:SetOffsets(base.offsets)
+                end)
+            end
+        end
+    end
+    for _, base in pairs(text.originals) do
+        if valid(base.block) then
+            pcall(function()
+                local font = base.block.Font
+                font.Size, font.FontObject, font.TypefaceFontName = base.size, base.object, FName(base.face)
+                base.block:SetFont(font)
+            end)
+        end
+    end
 end)
 
 applyScale()
