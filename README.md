@@ -1,13 +1,17 @@
-# UI Scale and Fonts
+![](media/banner-962a567a7b.png)
+![](media/badges-en-be82892614.png)
+
 Resize the interface and change its text, for large or high-resolution screens.
 
-*These mods are new and still in active development, so bugs can slip through. If something breaks, a comment saying what happened (with your UE4SS.log, see the [troubleshooting guide](https://github.com/SkillerDankOP/misery-mod-hub/blob/main/docs/troubleshooting.md)) helps most. Replies can take a little while, thanks for your patience.*
+> **Still in active development.** These mods are new, so bugs can slip through. If something breaks, a comment saying what happened (with your UE4SS.log, see the [troubleshooting guide](https://github.com/SkillerDankOP/misery-mod-hub/blob/main/docs/troubleshooting.md)) helps most. Replies can take a little while, thanks for your patience.
 
 ## Features
 - **UI size** from 50% to 150%.
+![](media/size.gif)
 - **Scale inventory** shrinks the inventory columns together with the UI size, so the whole layout fits.
 - **Text size** from 60% to 160%.
 - **Font**: the game default, Roboto, one of the game's other fonts, a Windows font (Segoe UI, Arial, Georgia, Verdana and more), or your own. Title plates can keep their original font.
+![](media/font.gif)
 
 ## Your own fonts
 - Put .ttf or .otf files in the *fonts* folder of the Hub's install, usually *MISERY\MISERY\Binaries\Win64\ue4ss\Mods\MiseryModHub\fonts* (*Win64\UE4SSMods\MiseryModHub\fonts* with MISERY UE4SS; the Hub installer prints it), and restart the game.
@@ -21,8 +25,18 @@ Resize the interface and change its text, for large or high-resolution screens.
 - Settings live in %LOCALAPPDATA%\MISERY\Saved\MiseryMods.settings.txt
 - Unsubscribing restores the default look on the next launch.
 
+## More Hub mods
+- [Storage Overhaul: Sort, Deposit, Base Overview](https://steamcommunity.com/sharedfiles/filedetails/?id=3847015855)
+- [Placement Grid](https://steamcommunity.com/sharedfiles/filedetails/?id=3847015938)
+- [Survival Info: Base Board, Alerts, Crops, Fuel](https://steamcommunity.com/sharedfiles/filedetails/?id=3847287835)
+- [Map and Compass: Large Map, Mini-map, Markers](https://steamcommunity.com/sharedfiles/filedetails/?id=3847362725)
+- [Chronicle: Run Journal and Survival Stats](https://steamcommunity.com/sharedfiles/filedetails/?id=3847981590)
+
 ## Source and issues
 [github.com/SkillerDankOP/misery-ui-scale-fonts](https://github.com/SkillerDankOP/misery-ui-scale-fonts)
 
 ## Steam Workshop
 [UI Scale and Fonts](https://steamcommunity.com/sharedfiles/filedetails/?id=3847015899)
+
+## Nexus Mods
+[UI Scale and Fonts](https://www.nexusmods.com/misery/mods/94)
