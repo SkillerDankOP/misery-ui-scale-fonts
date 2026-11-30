@@ -137,15 +137,9 @@ end
 local layout = { hud = nil, original = {}, applied = nil }
 
 local function playerHud()
-    for _, inventory in ipairs(FindAllOf("BP_PlayerInventory_C") or {}) do
-        if valid(inventory) then
-            local name = try(function() return inventory:GetFullName() end) or ""
-            if not name:find("Default__", 1, true) then
-                local hud = try(function() return inventory.PlayerHUD end)
-                if valid(hud) then return hud end
-            end
-        end
-    end
+    local inventory = Hub.player()
+    local hud = inventory and try(function() return inventory.PlayerHUD end)
+    return valid(hud) and hud or nil
 end
 
 local function applyLayout(force)
