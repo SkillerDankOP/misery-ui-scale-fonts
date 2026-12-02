@@ -136,6 +136,13 @@ end
 
 local layout = { hud = nil, original = {}, applied = nil }
 
+local function numeric(values)
+    for _, value in pairs(values) do
+        if type(value) ~= "number" then return false end
+    end
+    return true
+end
+
 local function playerHud()
     local inventory = Hub.player()
     local hud = inventory and try(function() return inventory.PlayerHUD end)
@@ -153,24 +160,32 @@ local function applyLayout(force)
     for _, name in ipairs(LAYOUT_WIDGETS) do
         local widget = try(function() return hud[name] end)
         local slot = valid(widget) and try(function() return widget.Slot end)
-        if valid(slot) then
-            local base = layout.original[name]
-            if not base then
+        local base = valid(slot) and layout.original[name]
+        if valid(slot) and not base then
+            base = try(function()
                 local anchors, offsets = slot:GetAnchors(), slot:GetOffsets()
-                base = {
+                return {
                     min = { X = anchors.Minimum.X, Y = anchors.Minimum.Y }, max = { X = anchors.Maximum.X, Y = anchors.Maximum.Y },
                     offsets = { Left = offsets.Left, Top = offsets.Top, Right = offsets.Right, Bottom = offsets.Bottom },
                 }
+            end)
+            if base and numeric(base.min) and numeric(base.max) and numeric(base.offsets) then
                 layout.original[name] = base
+            else
+                base = nil
             end
-            slot:SetAnchors({
-                Minimum = { X = scaled(base.min.X), Y = scaled(base.min.Y) },
-                Maximum = { X = scaled(base.max.X), Y = scaled(base.max.Y) },
-            })
-            slot:SetOffsets({
-                Left = base.offsets.Left * factor, Top = base.offsets.Top * factor,
-                Right = base.offsets.Right * factor, Bottom = base.offsets.Bottom * factor,
-            })
+        end
+        if base then
+            pcall(function()
+                slot:SetAnchors({
+                    Minimum = { X = scaled(base.min.X), Y = scaled(base.min.Y) },
+                    Maximum = { X = scaled(base.max.X), Y = scaled(base.max.Y) },
+                })
+                slot:SetOffsets({
+                    Left = base.offsets.Left * factor, Top = base.offsets.Top * factor,
+                    Right = base.offsets.Right * factor, Bottom = base.offsets.Bottom * factor,
+                })
+            end)
         end
     end
     layout.applied = factor
@@ -231,8 +246,9 @@ end
 local function applyText(block, fresh)
     if not valid(block) or not isRuntimeText(block) then return end
     local address = block:GetAddress()
-    local font = block.Font
     if fresh then text.originals[address] = nil end
+    local font = Hub.ui.structValue(block, "Font", "font")
+    if not font then return end
     local base = text.originals[address]
     if not base then
         if textIsDefault() then return end
@@ -255,7 +271,14 @@ local function applyText(block, fresh)
     block:SetFont(font)
 end
 
+local function pruneText()
+    for address, base in pairs(text.originals) do
+        if not valid(base.block) then text.originals[address] = nil end
+    end
+end
+
 local function sweepText()
+    pruneText()
     local count = 0
     for _, block in ipairs(FindAllOf("TextBlock") or {}) do
         local ok = pcall(applyText, block, false)
@@ -295,9 +318,9 @@ Hub.onUnload(function()
         end
     end
     for _, base in pairs(text.originals) do
-        if valid(base.block) then
+        local font = valid(base.block) and Hub.ui.structValue(base.block, "Font", "font")
+        if font then
             pcall(function()
-                local font = base.block.Font
                 font.Size, font.FontObject, font.TypefaceFontName = base.size, base.object, FName(base.face)
                 base.block:SetFont(font)
             end)
@@ -305,9 +328,12 @@ Hub.onUnload(function()
     end
 end)
 
+if Hub.events then Hub.events.on("load", function() layout.applied = nil end) end
+
 applyScale()
 LoopInGameThreadWithDelay(500, function()
     local ok, problem = pcall(applyLayout, false)
     if not ok then log("layout failed: " .. tostring(problem)) end
 end)
+LoopInGameThreadWithDelay(30000, function() pcall(pruneText) end)
 log("START ui_size=" .. settings.ui_size .. " text_size=" .. settings.text_size .. " font=" .. settings.font)
