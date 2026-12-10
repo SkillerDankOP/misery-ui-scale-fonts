@@ -1,5 +1,5 @@
-![](media/banner-962a567a7b.png)
-![](media/badges-en-4735658493.png)
+![](media/banner-a42f65ff7b.png)
+![](media/badges-en-a345d30010.png)
 
 Resize the interface and change its text, for large or high-resolution screens.
 
@@ -31,6 +31,10 @@ Resize the interface and change its text, for large or high-resolution screens.
 - [Survival Info: Base Board, Alerts, Crops, Fuel](https://steamcommunity.com/sharedfiles/filedetails/?id=3847287835)
 - [Map and Compass: Large Map, Mini-map, Markers](https://steamcommunity.com/sharedfiles/filedetails/?id=3847362725)
 - [Chronicle: Run Journal and Survival Stats](https://steamcommunity.com/sharedfiles/filedetails/?id=3847981590)
+- [Dev Tools: Inspector, Lua Console and Teleport for Modders](https://steamcommunity.com/sharedfiles/filedetails/?id=3853765158)
+- [Quick Use Wheel: Food, Drinks and Meds on a Key](https://steamcommunity.com/sharedfiles/filedetails/?id=3853765178)
+- [Survival Tuning: Needs Drain, Stack Size and Weapon Sway Sliders](https://steamcommunity.com/sharedfiles/filedetails/?id=3853765196)
+- [Zone Director: Distress Signals, Hunting Packs, Storm Fronts and Guarded Stashes](https://steamcommunity.com/sharedfiles/filedetails/?id=3853765212)
 
 ## Source and issues
 [github.com/SkillerDankOP/misery-ui-scale-fonts](https://github.com/SkillerDankOP/misery-ui-scale-fonts)

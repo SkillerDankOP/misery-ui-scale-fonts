@@ -243,6 +243,16 @@ local function isRuntimeText(block)
     return name:find("/Engine/Transient.", 1, true) ~= nil and not name:find("Default__", 1, true)
 end
 
+local function fontObjectAddress(object)
+    return valid(object) and object:GetAddress() or 0
+end
+
+local function restyled(base, font)
+    local applied = base.applied
+    return applied ~= nil and (applied.size ~= font.Size or applied.face ~= font.TypefaceFontName:ToString()
+        or applied.object ~= fontObjectAddress(font.FontObject))
+end
+
 local function applyText(block, fresh)
     if not valid(block) or not isRuntimeText(block) then return end
     local address = block:GetAddress()
@@ -250,6 +260,9 @@ local function applyText(block, fresh)
     local font = Hub.ui.structValue(block, "Font", "font")
     if not font then return end
     local base = text.originals[address]
+    -- WHY: mods style their labels after creating them, so the font seen at creation is the engine default;
+    -- a font that differs from the one we set is the owner's style and becomes the original.
+    if base and restyled(base, font) then base = nil end
     if not base then
         if textIsDefault() then return end
         base = { block = block, object = font.FontObject, face = font.TypefaceFontName:ToString(), size = font.Size }
@@ -269,6 +282,7 @@ local function applyText(block, fresh)
         font.TypefaceFontName = FName(base.face)
     end
     block:SetFont(font)
+    base.applied = { size = font.Size, face = font.TypefaceFontName:ToString(), object = fontObjectAddress(font.FontObject) }
 end
 
 local function pruneText()
@@ -319,7 +333,7 @@ Hub.onUnload(function()
     end
     for _, base in pairs(text.originals) do
         local font = valid(base.block) and Hub.ui.structValue(base.block, "Font", "font")
-        if font then
+        if font and not try(function() return restyled(base, font) end) then
             pcall(function()
                 font.Size, font.FontObject, font.TypefaceFontName = base.size, base.object, FName(base.face)
                 base.block:SetFont(font)
@@ -331,6 +345,7 @@ end)
 if Hub.events then Hub.events.on("load", function() layout.applied = nil end) end
 
 applyScale()
+if not textIsDefault() then sweepText() end
 LoopInGameThreadWithDelay(500, function()
     local ok, problem = pcall(applyLayout, false)
     if not ok then log("layout failed: " .. tostring(problem)) end
