@@ -1,4 +1,3 @@
-
 local TAG = "[MiseryInterface] "
 local function log(message) print(TAG .. message .. "\n") end
 
@@ -260,8 +259,6 @@ local function applyText(block, fresh)
     local font = Hub.ui.structValue(block, "Font", "font")
     if not font then return end
     local base = text.originals[address]
-    -- WHY: mods style their labels after creating them, so the font seen at creation is the engine default;
-    -- a font that differs from the one we set is the owner's style and becomes the original.
     if base and restyled(base, font) then base = nil end
     if not base then
         if textIsDefault() then return end
