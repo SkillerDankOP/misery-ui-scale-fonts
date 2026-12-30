@@ -1,5 +1,5 @@
-![](media/banner-571b9baf41.png)
-![](media/badges-en-a345d30010.png)
+![](media/banner-4b191c10dc.png)
+![](media/badges-en-219c10890c.png)
 
 Resize the interface and change its text, for large or high-resolution screens.
 
